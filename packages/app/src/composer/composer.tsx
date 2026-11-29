@@ -8,6 +8,7 @@ import { Keybind } from "@opencode/ui/keybind"
 import { Slash } from "@opencode/ui/slash"
 import { Tooltip } from "@opencode/ui/tooltip"
 import { ComposerEditor } from "./editor/editor"
+import { agentModelPickerProvider } from "@/providers/models/agent"
 import { DialogSelectModel, ModelSelectorDrawer } from "@/providers/models/select-dialog"
 import { DialogSelectModelUnpaid } from "@/providers/models/unpaid"
 import { formatKeybind, useCommand } from "@/shell/commands/command"
@@ -77,6 +78,7 @@ export function Composer(props: {
             loading={props.model.model.loading}
             preview={!!props.model.model.preview}
             paid={props.model.model.paid}
+            provider={agentModelPickerProvider(props.model.view.agent?.current())}
             title={language.t("command.model.choose")}
             keybind={command.keybindParts("model.choose")}
             model={props.model.model.selection}
@@ -94,6 +96,7 @@ function ComposerModelControl(props: {
   loading: boolean
   preview: boolean
   paid: boolean
+  provider?: string
   title: string
   keybind: string[]
   model: ComposerModel["model"]["selection"]
@@ -107,10 +110,13 @@ function ComposerModelControl(props: {
   const dialog = useDialog()
 
   const open = (detail: number) => {
-    if (!props.paid) return props.onUnpaidClick()
+    if (!props.paid && !props.provider) return props.onUnpaidClick()
     // A pointer open keeps focus in the composer, so the dialog returns it to the caret. A keyboard open
     // (a click with no pointer presses) returns focus to this trigger instead of moving it to the editor.
-    void dialog.show(() => <DialogSelectModel model={props.model} />, detail === 0 ? undefined : props.onClose)
+    void dialog.show(
+      () => <DialogSelectModel model={props.model} provider={props.provider} />,
+      detail === 0 ? undefined : props.onClose,
+    )
   }
 
   // A previewed chip is visible before the catalog loads, so a click on it opens the dialog once loading finishes,
@@ -221,6 +227,7 @@ function ComposerModelControl(props: {
         >
           <ModelSelectorDrawer
             model={props.model}
+            provider={props.provider}
             trigger={(triggerProps) => (
               <Button
                 {...triggerProps}

@@ -1,5 +1,6 @@
 import { useCommand, type CommandOption } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
+import { agentModelPickerProvider } from "@/providers/models/agent"
 import { DialogSelectModel } from "@/providers/models/select-dialog"
 import { useLocal, type ModelSelection } from "@/providers/models/selection"
 import { useDialog } from "@opencode/ui/context/dialog"
@@ -84,7 +85,9 @@ export const useComposerCommands = (input: { model?: ModelSelection } = {}) => {
   }
 
   const chooseModel = () => {
-    void dialog.show(() => <DialogSelectModel model={model} />)
+    void dialog.show(() => (
+      <DialogSelectModel model={model} provider={agentModelPickerProvider(local.agent.current()?.name)} />
+    ))
   }
 
   const viewUsage = async () => {
