@@ -58,6 +58,7 @@ export function mount(input: {
       platform: "desktop",
       os: input.os ?? "windows",
       windowID: "windows-menu-test",
+      version: "9.8.7",
       openExternal: () => undefined,
       openDirectoryPickerDialog: async () => null,
       notify: async () => undefined,

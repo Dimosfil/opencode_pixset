@@ -7,5 +7,6 @@ export function resolveAgent<T extends { name: string }>(items: T[], name?: stri
 }
 
 export function agentModelPickerProvider(agent: string | undefined) {
-  return agent === "Pixet" ? "ai-media-auto" : undefined
+  if (agent === "Pixet") return "ai-media-auto"
+  if (agent === "PixsetCodex") return "bothost-codex-pilot"
 }

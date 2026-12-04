@@ -2,6 +2,9 @@
 
 The OpenCode Desktop app, built with Electron.
 
+In Pixet, **Help → About OpenCode** opens the About settings page, where you can
+see and copy the running desktop build's version.
+
 ## Development
 
 ```bash

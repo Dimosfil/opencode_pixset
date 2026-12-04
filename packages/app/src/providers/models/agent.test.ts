@@ -6,8 +6,9 @@ test("hasCustomAgent detects only explicitly custom agents", () => {
   expect(hasCustomAgent([{ native: true }, {}])).toBe(false)
 })
 
-test("only Pixet limits the model picker to its provider", () => {
+test("Pixet and PixsetCodex each limit the model picker to their provider", () => {
   expect(agentModelPickerProvider("Pixet")).toBe("ai-media-auto")
+  expect(agentModelPickerProvider("PixsetCodex")).toBe("bothost-codex-pilot")
   expect(agentModelPickerProvider("build")).toBeUndefined()
   expect(agentModelPickerProvider(undefined)).toBeUndefined()
 })

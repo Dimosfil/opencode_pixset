@@ -2030,6 +2030,17 @@ test("⌘W in the side panel closes its last New tab with the panel, and only th
   await expect(alphaTab).toHaveCount(0)
 })
 
+test("the first Windows Help item opens About with the desktop version", async ({ page }) => {
+  await mockWorkspace(page, { name: "WindowsMenu", sessions: [] })
+  await page.goto(`/e2e/utils/windows-menu.html?${new URLSearchParams({ server: SERVER })}`)
+  await page.getByRole("button", { name: "OpenCode menu", exact: true }).click()
+  await page.getByRole("menuitem", { name: "Help", exact: true }).click()
+  const firstItem = page.locator(".desktop-app-menu-sub").getByRole("menuitem").first()
+  await expect(firstItem).toHaveText("About OpenCode")
+  await firstItem.click()
+  await expect(page.getByText("Version 9.8.7", { exact: true })).toBeVisible()
+})
+
 // Windows has no native menu bar: the titlebar menu owns Paste, which only the desktop edit action can perform.
 test("the Windows titlebar menu pastes through the desktop edit action", async ({ page }) => {
   await mockWorkspace(page, { name: "WindowsMenu", sessions: [] })

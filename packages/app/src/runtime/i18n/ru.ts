@@ -38,6 +38,7 @@ export const dict = {
   "desktop.menu.nextProject": "Следующий проект",
   "desktop.menu.minimize": "Свернуть",
   "desktop.menu.maximize": "Развернуть",
+  "desktop.menu.about": "О программе OpenCode",
   "desktop.menu.documentation": "Документация OpenCode",
   "desktop.menu.supportForum": "Форум поддержки",
   "desktop.menu.shareFeedback": "Отправить отзыв",
