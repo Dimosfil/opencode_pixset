@@ -34,6 +34,7 @@ if (process.argv.includes("--pixet")) {
   }
 
   const cliVersion = (await Bun.file("resources/opencode-cli.version").text()).trim()
+
   if (cliVersion !== version) throw new Error(`The bundled CLI is ${cliVersion}; rebuild it for ${version} first`)
 
   const artifact = "-c.artifactName=opencode-pixset-${version}-win-${arch}.${ext}"
