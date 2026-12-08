@@ -3,6 +3,10 @@
 - This repository does not use Changesets. Do not add `.changeset` files; follow the existing release workflow instead.
 - The default branch is `dev`. Base branches and worktrees on `origin/dev`, target PRs at `dev`, and diff against `origin/dev` unless told otherwise.
 
+## Pixet Windows releases
+
+- Implement OpenCode client fixes in this repository. For each Windows release, bump the `-pixet.N` version and build a versioned NSIS installer (`.exe`) in `dist/desktop`. Follow the [Pixet Windows installer instructions](packages/desktop/README.md#pixet-windows-installer).
+
 ## Live TUI Testing
 
 - Run `bun run dev:live` from a development worktree to test its TUI against the currently elected `opencode` background server and live sessions.

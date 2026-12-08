@@ -28,13 +28,18 @@ process.chdir(dir)
 
 if (process.argv.includes("--pixet")) {
   const version = process.env.OPENCODE_VERSION
+
   if (os !== "win" || process.env.OPENCODE_CHANNEL !== "latest" || !/^\d+\.\d+\.\d+-pixet\.\d+$/.test(version ?? "")) {
     throw new Error("Pixet installers require a Windows target, OPENCODE_CHANNEL=latest and a version like 2.4.3-pixet.9")
   }
+
   const cliVersion = (await Bun.file("resources/opencode-cli.version").text()).trim()
   if (cliVersion !== version) throw new Error(`The bundled CLI is ${cliVersion}; rebuild it for ${version} first`)
+
   const artifact = "-c.artifactName=opencode-pixset-${version}-win-${arch}.${ext}"
+
   await $`bunx electron-builder --win nsis --${cli.cpu} --publish never --config electron-builder.config.ts ${"-c.directories.output=" + out} ${artifact}`
+
   process.exit(0)
 }
 
