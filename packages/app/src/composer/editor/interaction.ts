@@ -54,6 +54,7 @@ export type ComposerSelectControl = {
 export type ComposerEditorView = {
   draftOnly?: boolean
   placeholder?: Accessor<string>
+  prediction?: { text: Accessor<string | undefined>; dismiss: () => void }
   add?: {
     onAttach: () => void
   }
@@ -510,6 +511,31 @@ export function createComposerEditor(input: {
     }
 
     if (handled) return true
+
+    if (
+      (event.key === "Tab" || event.key === "Escape") &&
+      !event.shiftKey &&
+      !event.altKey &&
+      !event.ctrlKey &&
+      !event.metaKey &&
+      !isComposerPopoverOpen(readState())
+    ) {
+      const prediction = input.view.prediction
+      const text = prediction?.text()
+
+      if (prediction && text) {
+        prediction.dismiss()
+
+        if (event.key === "Tab") {
+          draft.setText(text)
+          restoreFocus(text.length)
+        }
+
+        event.preventDefault()
+
+        return true
+      }
+    }
 
     // The suggestion lists don't page, and a page key must not move the caret out of the query or page the timeline.
     if (

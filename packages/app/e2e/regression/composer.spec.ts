@@ -2,8 +2,69 @@ import { expect, test, type Locator, type Page } from "@playwright/test"
 import { NO_PROVIDER, SERVER, T0, expectPath, holdRoute, pageMessagesFrom, provider, sessionHref } from "../utils/app"
 import { mockWorkspace, openDraft, openSession } from "../utils/workspace"
 import { mockPluginsActivating, type MockServerConfig } from "../utils/mock-server"
+import {
+  assistantMessage,
+  directory,
+  messageUpdated,
+  sessionID,
+  status,
+  textPart,
+  userMessage,
+} from "../utils/timeline"
 
 test.use({ permissions: ["clipboard-read", "clipboard-write"] })
+
+test("PixsetCodex suggests the next prompt after the reply and Tab only edits the draft", async ({ page }) => {
+  const agent = "PixsetCodex"
+  const providerID = "bothost-codex-pilot"
+  const model = { providerID, id: "gpt-6.2-sol" }
+  const models = provider({ id: model.id, name: "GPT-6.2 Sol" })
+  const prediction = "Покажи изменённые файлы."
+
+  const reply = {
+    ...assistantMessage([textPart("prt_prediction_reply", "Проверка завершена.")], { completed: false }),
+    agent,
+    model,
+  }
+
+  const generated: string[] = []
+  const sent: string[] = []
+
+  const view = await openSession(page, {
+    name: "ComposerPrediction",
+    directory,
+    sessions: [{ id: sessionID, title: "Composer prediction", agent, model }],
+    provider: {
+      all: models.all.map((entry) => ({ ...entry, id: providerID })),
+      connected: [providerID],
+      default: { providerID, modelID: model.id },
+    },
+    agents: [{ id: agent, name: agent, mode: "primary" }],
+    sessionStatus: { [sessionID]: { type: "running" } },
+    pageMessages: pageMessagesFrom({ [sessionID]: [userMessage(), reply] }),
+    generate: (request) => {
+      generated.push(request.sessionID)
+
+      return { text: prediction }
+    },
+    onPrompt: ({ body }) => sent.push(String(body.text)),
+  })
+
+  await expect(page.getByText("Проверка завершена.", { exact: true })).toBeVisible()
+  await expect(page.getByText(prediction, { exact: true })).toHaveCount(0)
+  await view.push([messageUpdated(reply), status("idle")])
+
+  await expect(page.getByText(prediction, { exact: true })).toBeVisible()
+  await expect(view.editor).toHaveText("")
+  expect(generated).toEqual([sessionID])
+  await view.editor.press("Tab")
+  await expect(view.editor).toHaveText(prediction)
+  await expect(view.editor).toBeFocused()
+  expect(sent).toEqual([])
+
+  await view.editor.press("Enter")
+  await expect.poll(() => sent).toEqual([prediction])
+})
 
 test("the composer shows its caret, never a focus ring, however focus arrives", async ({ page }) => {
   const view = await openSession(page, { name: "ComposerKeyboardFocus" })

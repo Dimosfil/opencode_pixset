@@ -5,6 +5,58 @@ import { createComposerEditor } from "../src/composer/editor/interaction"
 import type { ComposerPersistedState } from "../src/composer/types"
 
 test.each([
+  { key: "Escape", shiftKey: false, isComposing: false, dismissed: true },
+  { key: "Tab", shiftKey: true, isComposing: false, dismissed: false },
+  { key: "Tab", shiftKey: false, isComposing: true, dismissed: false },
+])("prediction keyboard handling: $key, shift=$shiftKey, IME=$isComposing", (row) => {
+  const text = "Покажи изменённые файлы."
+
+  const value = createRoot((dispose) => {
+    const store = createStore<ComposerPersistedState>({ prompt: [], context: { items: [] } })
+    const [calls, setCalls] = createStore({ dismissed: false, submitted: false })
+
+    const editor = createComposerEditor({
+      store,
+      commands: () => [],
+      context: () => [],
+      searchContextFiles: () => [],
+      view: {
+        prediction: {
+          text: () => (calls.dismissed ? undefined : text),
+          dismiss: () => setCalls("dismissed", true),
+        },
+        submit: {
+          stopping: () => false,
+          onSubmit: () => setCalls("submitted", true),
+          onStop() {},
+        },
+      },
+    })
+
+    return { editor, calls, dispose }
+  })
+
+  try {
+    expect(value.editor.value()).toBe("")
+
+    const event = new KeyboardEvent("keydown", {
+      key: row.key,
+      shiftKey: row.shiftKey,
+      isComposing: row.isComposing,
+      cancelable: true,
+    })
+
+    value.editor.onKeyDown(event)
+    expect(event.defaultPrevented).toBe(row.dismissed)
+    expect(value.editor.value()).toBe("")
+    expect(value.calls.dismissed).toBe(row.dismissed)
+    expect(value.calls.submitted).toBe(false)
+  } finally {
+    value.dispose()
+  }
+})
+
+test.each([
   { key: "Tab", isComposing: true, keyCode: 9, selections: 0, prevented: false },
   { key: "Tab", isComposing: false, keyCode: 229, selections: 0, prevented: false },
   { key: "Enter", isComposing: false, keyCode: 229, selections: 0, prevented: false },

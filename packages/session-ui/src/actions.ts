@@ -35,7 +35,7 @@ export type SessionUserAttachmentReference = {
 }
 
 export type SessionUserActions = {
-  openAttachment?: (file: PromptAttachment) => void
+  openAttachment?: (file: PromptAttachment | SessionUserAttachmentReference) => void
   /** Opens the model picker, which a budget notice offers when a budget pauses the model in use. */
   chooseModel?: () => void
   revert?: (input: { sessionID: string; messageID: string }) => Promise<void> | void

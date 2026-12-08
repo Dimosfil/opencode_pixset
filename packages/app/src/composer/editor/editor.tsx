@@ -451,7 +451,8 @@ export function ComposerEditor(props: ComposerEditorProps) {
                 classList={{ "font-mono! tracking-[-0.04px]": mode() === "shell" }}
                 style={{ "unicode-bidi": mode() === "normal" ? "plaintext" : undefined, "text-align": "start" }}
               >
-                {view.placeholder?.() ??
+                {(!props.readOnly && mode() === "normal" && !isComposerPopoverOpen(state) && view.prediction?.text()) ||
+                  view.placeholder?.() ||
                   (mode() === "shell"
                     ? i18n.t("ui.promptInput.placeholder.shell")
                     : i18n.t("ui.promptInput.placeholder.normal", { slash: "/", at: "@" }))}

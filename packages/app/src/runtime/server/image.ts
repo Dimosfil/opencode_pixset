@@ -19,15 +19,24 @@ export async function readLocalImage(
   path: string,
   signal: AbortSignal,
 ): Promise<Blob | undefined> {
+  const type = types.get(path.match(/\.([^./]+)$/)?.[1]?.toLowerCase() ?? "")
+  if (!type) return
+  return readLocalAttachment(api, directory, path, signal, type)
+}
+
+export async function readLocalAttachment(
+  api: Pick<OpenCodeClient, "file">,
+  directory: string,
+  path: string,
+  signal: AbortSignal,
+  type = "application/octet-stream",
+): Promise<Blob | undefined> {
   const drive = /^[a-z]:[\\/]/i.test(path)
 
-  if (/^[\\/]{2}/.test(path) || (!drive && /^[a-z][a-z\d+.-]*:/i.test(path))) return
-  const type = types.get(path.match(/\.([^./]+)$/)?.[1]?.toLowerCase() ?? "")
-
-  if (!type) return
+  if (!path || /^[\\/]{2}/.test(path) || (!drive && /^[a-z][a-z\d+.-]*:/i.test(path))) return
   const absolute = drive || path.startsWith("/")
 
-  // Scope absolute images to their parent, including files outside the project.
+  // Scope absolute files to their parent, including files outside the project.
   const bytes = await api.file.read(
     {
       path: absolute ? getFilename(path) : path,

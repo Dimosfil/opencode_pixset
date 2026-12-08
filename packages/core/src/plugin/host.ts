@@ -39,6 +39,7 @@ import { WorktreeStrategies } from "../worktree/strategies.js"
 import { Generate } from "../generate.js"
 import { Permission } from "../permission.js"
 import { PluginHooks } from "./hooks.js"
+import { isMediaClientProvider } from "./pixet-image-transcription.js"
 import type { Interface } from "../plugin.js"
 import { LayerNode } from "@opencode/util/effect/layer-node"
 
@@ -581,7 +582,25 @@ export const make = Effect.fn("PluginHost.make")(function* (plugin: Pick<Interfa
         ),
     },
     session: {
-      hook: (name, callback, options) => hooks.register("session", name, callback, options),
+      hook: (name, callback, options) => {
+        if (pluginID !== "vision-router" || (name !== "prompt" && name !== "context")) {
+          return hooks.register("session", name, callback, options)
+        }
+
+        // The legacy vision-router can switch the model or replace images with its own analysis.
+        // AI Media Client sessions send attachments directly to the selected provider.
+        return hooks.register("session", name, (event) =>
+          Effect.gen(function* () {
+            if (name === "prompt" && "sessionID" in event) {
+              const session = yield* sessions.get(event.sessionID).pipe(Effect.orElseSucceed(() => undefined))
+              if (isMediaClientProvider(session?.model?.providerID)) return
+            }
+            if (name === "context" && "model" in event && isMediaClientProvider(event.model.providerID)) return
+            yield* callback(event)
+          }),
+          options,
+        )
+      },
       list: sessions.list,
       create: (input) =>
         sessions.create({

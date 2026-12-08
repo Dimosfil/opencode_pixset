@@ -1,5 +1,13 @@
 import { expect, story } from "../../stories/playwright/story"
 
+story("opens attached files from their message cards with mouse or keyboard", async ({ mount }) => {
+  const root = await mount("current-prompt-quotes--attachments")
+  await root.getByRole("button", { name: "screenshot.png PNG" }).click()
+  await expect(root.locator("output")).toHaveText("C:/Temp/screenshot.png")
+  await root.getByRole("button", { name: "report.pdf PDF" }).press("Enter")
+  await expect(root.locator("output")).toHaveText("C:/Temp/report.pdf")
+})
+
 story("shows a quote-only prompt as a bubble", async ({ mount }) => {
   const message = (await mount("current-prompt-quotes--one-commented")).locator('[data-component="user-message"]')
 

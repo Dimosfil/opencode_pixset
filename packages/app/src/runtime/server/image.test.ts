@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test"
 import { resolveObjectURL } from "node:buffer"
 import { resolveBlobUrl, setMediaBlobLoader } from "../persistence/drafts"
 import { createApiForServer } from "./api"
-import { readLocalImage } from "./image"
+import { readLocalAttachment, readLocalImage } from "./image"
 import { createMediaCache } from "./media"
 import { createToolFileCache } from "./tool-file"
 
@@ -23,6 +23,20 @@ function setup(
 
   return { api, requests }
 }
+
+test("downloads a path attachment as a generic file from its server directory", async () => {
+  const { api, requests } = setup()
+  const signal = new AbortController().signal
+  const file = await readLocalAttachment(api, "/repo", "C:\\Temp\\uploads\\report.pdf", signal)
+
+  expect(file?.type).toBe("application/octet-stream")
+  expect(new Uint8Array(await file!.arrayBuffer())).toEqual(new Uint8Array([0, 127, 255]))
+  expect(requests[0].url.pathname).toBe("/api/fs/read/report.pdf")
+  expect(requests[0].url.searchParams.get("location[directory]")).toBe("C:/Temp/uploads/")
+  expect(requests[0].init?.signal).toBe(signal)
+  expect(await readLocalAttachment(api, "/repo", "https://other.example/report.pdf", signal)).toBeUndefined()
+  expect(requests).toHaveLength(1)
+})
 
 describe("readLocalImage", () => {
   test.each([

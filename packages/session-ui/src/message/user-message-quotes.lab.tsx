@@ -1,6 +1,6 @@
-import { For, Show, type JSX } from "solid-js"
+import { createSignal, For, Show, type JSX } from "solid-js"
 import type { PromptAttachment, SessionMessageUser } from "@opencode/client/promise"
-import type { SessionUserActions, SessionUserComment } from "../actions"
+import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { CurrentUserMessageDisplay } from "./message-content"
 import { CurrentSessionProviders } from "../storybook/current-session-story"
 import { CURRENT_SESSION_ID, STORY_MODEL, STORY_TIME } from "../storybook/current-session-fixtures"
@@ -26,6 +26,7 @@ type Case = {
   /** Forces Collapse long messages on for this case. */
   fold?: boolean
   files?: PromptAttachment[]
+  references?: SessionUserAttachmentReference[]
   agents?: SessionMessageUser["agents"]
 }
 
@@ -304,6 +305,10 @@ const cases = {
     description: "Images and files sit above the bubble, as today.",
     text: "match the screenshot",
     files: [image, notes],
+    references: [
+      { name: "screenshot.png", mime: "image/png", path: "C:/Temp/screenshot.png" },
+      { name: "report.pdf", mime: "application/pdf", path: "C:/Temp/report.pdf" },
+    ],
     comments: [quote("gap-2 on the Projects section", "drop it to gap 1"), quote("gap-2 in the Pinned group")],
   },
   run: {
@@ -709,24 +714,32 @@ function Example(props: { case: Case; args: Args }) {
 
 function Message(props: { case: Case; fold: boolean }) {
   const status = props.case.status
+  const [opened, setOpened] = createSignal<string>()
 
   return (
-    <CurrentUserMessageDisplay
-      sessionID={CURRENT_SESSION_ID}
-      message={message(props.case)}
-      text={props.case.text ?? ""}
-      agent="build"
-      model={STORY_MODEL}
-      comments={props.case.comments}
-      fold={props.fold}
-      voice={props.case.voice}
-      run={props.case.run ? { above: true, below: false } : undefined}
-      actions={{
-        revert: () => {},
-        fork: () => {},
-        pending: status ? { status: () => status, queue: async () => {}, remove: async () => {} } : undefined,
-      }}
-    />
+    <>
+      <CurrentUserMessageDisplay
+        sessionID={CURRENT_SESSION_ID}
+        message={message(props.case)}
+        text={props.case.text ?? ""}
+        agent="build"
+        model={STORY_MODEL}
+        comments={props.case.comments}
+        references={props.case.references}
+        fold={props.fold}
+        voice={props.case.voice}
+        run={props.case.run ? { above: true, below: false } : undefined}
+        actions={{
+          revert: () => {},
+          fork: () => {},
+          openAttachment: props.case.references
+            ? (file) => setOpened("path" in file ? file.path : file.name)
+            : undefined,
+          pending: status ? { status: () => status, queue: async () => {}, remove: async () => {} } : undefined,
+        }}
+      />
+      <Show when={opened()}>{(path) => <output>{path()}</output>}</Show>
+    </>
   )
 }
 

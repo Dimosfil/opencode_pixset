@@ -30,6 +30,27 @@ Both read the same environment as every other release package:
 | `OPENCODE_VERSION` | Version stamped into the app and its packages.                                                                  |
 | `OPENCODE_TARGET`  | `darwin-arm64`, `darwin-x64`, `windows-arm64`, `windows-x64`, `linux-x64`, `linux-arm64`. Defaults to the host. |
 
+Build the production CLI and desktop with `OPENCODE_CHANNEL=latest`.
+The desktop also accepts `prod` for its app identity. The CLI uses that value as a distinct
+service channel and writes `service-prod.json`, while the packaged desktop looks for `service.json`.
+
+### Pixet Windows installer
+
+Make OpenCode changes in this checkout and ship each Windows release as a versioned NSIS installer. Increment the
+`-pixet.N` suffix and use the same release version for the CLI and desktop. From the repository root in PowerShell:
+
+```powershell
+$env:OPENCODE_CHANNEL = 'latest'
+$env:OPENCODE_VERSION = '2.4.3-pixet.9'
+$env:OPENCODE_TARGET = 'windows-x64-baseline'
+bun run --cwd packages/cli build --skip-install
+$env:OPENCODE_TARGET = 'windows-x64'
+bun run --cwd packages/desktop build
+bun run --cwd packages/desktop pack:pixet
+```
+
+The installer is `dist/desktop/opencode-pixset-<version>-win-x64.exe`.
+
 The CLI is placed outside `app.asar` in the application's resources directory, and packaging fails if it is missing.
 `bun run build` uses `packages/cli/dist` when that holds the target's CLI. Otherwise `dev` (and `local`, unset or unrecognized)
 downloads the published dev CLI, `beta` downloads the beta CLI, and `prod`/`latest` fail.

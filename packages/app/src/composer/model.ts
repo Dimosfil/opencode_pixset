@@ -37,6 +37,8 @@ import { composerSubmitView } from "./machine"
 import { isComposerPopoverOpen } from "./suggestions/machine"
 import { useAttachmentDestination } from "./attachments/destination"
 import { parseClientSlashCommand } from "./client-slash-command"
+import { createComposerPrediction } from "./prediction"
+import { agentModelPickerProvider } from "@/providers/models/agent"
 
 export type ComposerModel = ComposerEditorModel & {
   readonly model: ComposerControls["model"]
@@ -87,6 +89,55 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
 
   const mode = () => prompt.mode.current()
   const history = createComposerHistory()
+
+  const prediction =
+    adapter.kind === "active-session"
+      ? createComposerPrediction({
+          observe: () => {
+            const session = adapter.session()
+            const controls = adapter.controls()
+            const current = session.current()
+            const provider = agentModelPickerProvider("PixsetCodex")
+
+            const eligible =
+              available() &&
+              adapter.ready() &&
+              controls.agents.current === "PixsetCodex" &&
+              controls.model.selection.key()?.providerID === provider &&
+              current?.agent === "PixsetCodex" &&
+              current.model?.providerID === provider
+
+            const working = adapter.working()
+            const messages = eligible ? data.session.message.list(session.id) : undefined
+            const tail = messages?.at(-1)
+            const latest = tail?.type === "idle" ? messages?.at(-2) : tail
+
+            const completed =
+              (tail?.type !== "idle" || tail.outcome === "succeeded") &&
+              latest?.type === "assistant" &&
+              latest.time.completed !== undefined &&
+              latest.finish === "stop" &&
+              !latest.error &&
+              latest.agent === "PixsetCodex" &&
+              latest.model.providerID === provider &&
+              latest.content.some((part) => part.type === "text" && !!part.text.trim())
+
+            const empty =
+              mode() === "normal" &&
+              !options?.queue?.editing() &&
+              !options?.queue?.count() &&
+              !options?.queue?.undoing() &&
+              prompt.current().every((part) => part.type === "text" && !part.content) &&
+              !prompt.context.items().length
+
+            return { eligible, working, empty, latest: latest?.id, completed }
+          },
+          generate: (prompt, signal) =>
+            serverSDK.api.session
+              .generate({ sessionID: adapter.session().id, prompt }, { signal })
+              .then(({ text }) => text),
+        })
+      : undefined
 
   const recent = createMemo(() => {
     const all = plugins.files.opened()
@@ -505,6 +556,7 @@ export function createComposerModel(adapter: ComposerAdapter, options?: { queue?
     },
     view: {
       placeholder,
+      prediction,
       get agent() {
         const agents = adapter.controls().agents
 

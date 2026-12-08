@@ -2,6 +2,7 @@ import type { SessionUserActions } from "@opencode/session-ui/message"
 import type { ShellOutputInput } from "@opencode/client/promise"
 import { getFilename, sameDirectory } from "@opencode/util/path"
 import { useDialog } from "@opencode/ui/context/dialog"
+import { ImagePreview } from "@opencode/ui/image-preview"
 import { isScrollKeyTarget, scrollKey, scrollKeyOwner } from "@opencode/ui/scroll-view"
 import { makeEventListener } from "@solid-primitives/event-listener"
 import { useNavigate } from "@solidjs/router"
@@ -17,6 +18,7 @@ import { useCommand } from "@/shell/commands/command"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData, useServer } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
+import { readLocalAttachment, readLocalImage } from "@/runtime/server/image"
 import { showToast } from "@/shell/notifications/toast"
 import { errorMessage } from "@/shell/layout/helpers"
 import { useLocal } from "@/providers/models/selection"
@@ -65,6 +67,7 @@ export function createActiveSessionRegion(input: {
 }) {
   const command = useCommand()
   const data = useData()
+  const connection = useServer()
   const server = useServerSDK()
   const dialog = useDialog()
   const language = useLanguage()
@@ -110,7 +113,51 @@ export function createActiveSessionRegion(input: {
     ),
   )
 
+  const attachmentLifetime = new AbortController()
+  onCleanup(() => attachmentLifetime.abort())
+
+  const downloadAttachment = (url: string, name: string | undefined) => {
+    const anchor = document.createElement("a")
+    anchor.href = url
+    anchor.download = getFilename(name) || "attachment"
+    anchor.click()
+  }
+
   const openAttachment: NonNullable<SessionUserActions["openAttachment"]> = (file) => {
+    if ("path" in file) {
+      const { path, mime, name } = file
+      const directory = location().directory
+      const sessionID = input.session.identity.params.id
+      const current = () => !attachmentLifetime.signal.aborted && sessionID === input.session.identity.params.id
+      const signal = AbortSignal.any([attachmentLifetime.signal, AbortSignal.timeout(15_000)])
+      const absolute = /^(?:[a-z]:[\\/]|\/(?![\\/]))/i.test(path)
+      const open = async () => {
+        const image = mime.startsWith("image/") ? await readLocalImage(server.api, directory, path, signal) : undefined
+        signal.throwIfAborted()
+        if (!current()) return
+        if (image) {
+          dialog.show(() => {
+            const src = URL.createObjectURL(image)
+            onCleanup(() => URL.revokeObjectURL(src))
+            return <ImagePreview src={src} alt={name} />
+          })
+          return
+        }
+        if (connection.isLocal && absolute && (await platform.revealPath?.(path))) return
+        const blob = await readLocalAttachment(server.api, directory, path, signal)
+        if (!blob) throw new Error(language.t("common.requestFailed"))
+        signal.throwIfAborted()
+        if (!current()) return
+        const url = URL.createObjectURL(blob)
+        downloadAttachment(url, name)
+        setTimeout(() => URL.revokeObjectURL(url), 0)
+      }
+      void open().catch(() => {
+        if (current()) showToast({ title: language.t("common.requestFailed"), description: name })
+      })
+      return
+    }
+
     const source = file.source
     const fileData = "data" in file ? file.data : undefined
     const fileUri = "uri" in file ? file.uri : undefined
@@ -127,10 +174,7 @@ export function createActiveSessionRegion(input: {
             : Promise.resolve(undefined)
       ).then((url) => {
         if (!url) return
-        const anchor = document.createElement("a")
-        anchor.href = url
-        anchor.download = getFilename(file.name) || "attachment"
-        anchor.click()
+        downloadAttachment(url, file.name)
       })
     }
 
@@ -291,7 +335,7 @@ export function createActiveSessionRegion(input: {
     showToast({ title: language.t("common.requestFailed") })
   }
 
-  const handoffs = useServer().ctx.handoff
+  const handoffs = connection.ctx.handoff
 
   const pendingSteer: TimelinePendingActions = {
     // A prompt held for its Location's agents and models shows as sending until it has a server row.

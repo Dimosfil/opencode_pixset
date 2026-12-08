@@ -477,7 +477,12 @@ export function CurrentUserMessageDisplay(props: {
       <div data-slot="user-message-attachments">
         <For each={references()}>
           {(file) => (
-            <AttachmentCard title={file.name} hover={file.path}>
+            <AttachmentCard
+              title={file.name}
+              hover={file.path}
+              clickable={!!props.actions?.openAttachment}
+              onClick={() => props.actions?.openAttachment?.(file)}
+            >
               {typeLabel(file.name, file.mime, i18n.t("ui.common.file"))}
             </AttachmentCard>
           )}

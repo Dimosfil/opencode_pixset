@@ -29,6 +29,12 @@ It correctly bundles Solid in production mode and optimizes the build for the be
 The build is minified and the filenames include the hashes.<br>
 Your app is ready to be deployed!
 
+## PixsetCodex follow-up suggestions
+
+After a completed PixsetCodex reply, the composer can show a suggested next message in an empty draft. Press Tab to
+insert it or Escape to dismiss it. The suggestion uses one additional request through the configured AI Media Client
+provider. The generation API records its usage in the session totals and leaves the conversation history untouched.
+
 ## E2E Testing
 
 Locally, Playwright starts the Vite dev server automatically via `webServer`, or reuses one already running at the configured address. The browser suite uses isolated API fixtures rather than a live opencode backend.
