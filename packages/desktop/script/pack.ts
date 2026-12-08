@@ -30,7 +30,7 @@ if (process.argv.includes("--pixet")) {
   const version = process.env.OPENCODE_VERSION
 
   if (os !== "win" || process.env.OPENCODE_CHANNEL !== "latest" || !/^\d+\.\d+\.\d+-pixet\.\d+$/.test(version ?? "")) {
-    throw new Error("Pixet installers require a Windows target, OPENCODE_CHANNEL=latest and a version like 2.4.3-pixet.9")
+    throw new Error("Pixet installers require a Windows target, OPENCODE_CHANNEL=latest and a version like 2.4.6-pixet.10")
   }
 
   const cliVersion = (await Bun.file("resources/opencode-cli.version").text()).trim()
@@ -81,17 +81,20 @@ if (!app && os === "win") {
 }
 
 // electron-builder writes resources/app-update.yml only for dmg, zip and nsis targets, not for --dir builds.
-// electron-updater reads its feed from that file, so write the one those targets would.
+// electron-updater reads its feed from that file, so write the one those targets would: every publish option, as JSON
+// scalars are valid YAML.
 async function writeUpdateConfig(resources: string) {
-  const publish = getConfig().publish
   const name: string = (await Bun.file("package.json").json()).name
+
+  const config = {
+    ...getConfig().publish,
+    updaterCacheDirName: `${name.replace(/[/\\:*?"<>|]/g, "").toLowerCase()}-updater`,
+  }
+
   await Bun.write(
     path.join(resources, "app-update.yml"),
-    [
-      `provider: ${publish.provider}`,
-      `url: ${publish.url}`,
-      `channel: ${publish.channel}`,
-      `updaterCacheDirName: '${name.replace(/[/\\:*?"<>|]/g, "").toLowerCase()}-updater'`,
-    ].join("\n") + "\n",
+    Object.entries(config)
+      .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+      .join("\n") + "\n",
   )
 }

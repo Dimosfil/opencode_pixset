@@ -41,7 +41,7 @@ Make OpenCode changes in this checkout and ship each Windows release as a versio
 
 ```powershell
 $env:OPENCODE_CHANNEL = 'latest'
-$env:OPENCODE_VERSION = '2.4.3-pixet.9'
+$env:OPENCODE_VERSION = '2.4.6-pixet.10'
 $env:OPENCODE_TARGET = 'windows-x64-baseline'
 bun run --cwd packages/cli build --skip-install
 $env:OPENCODE_TARGET = 'windows-x64'

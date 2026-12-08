@@ -1,4 +1,4 @@
-import { getDirectory, getFilename } from "@opencode/util/path"
+import { getDirectory, getFilename, isMachinePath } from "@opencode/util/path"
 import type { OpenCodeClient } from "@opencode/client/promise"
 
 const types = new Map([
@@ -14,7 +14,7 @@ const types = new Map([
 ])
 
 export async function readLocalImage(
-  api: Pick<OpenCodeClient, "file">,
+  api: Pick<OpenCodeClient, "file" | "experimental">,
   directory: string,
   path: string,
   signal: AbortSignal,
@@ -25,25 +25,28 @@ export async function readLocalImage(
 }
 
 export async function readLocalAttachment(
-  api: Pick<OpenCodeClient, "file">,
+  api: Pick<OpenCodeClient, "file" | "experimental">,
   directory: string,
   path: string,
   signal: AbortSignal,
   type = "application/octet-stream",
 ): Promise<Blob | undefined> {
   const drive = /^[a-z]:[\\/]/i.test(path)
+  const machine = isMachinePath(path)
 
-  if (!path || /^[\\/]{2}/.test(path) || (!drive && /^[a-z][a-z\d+.-]*:/i.test(path))) return
+  if (!path || /^[\\/]{2}/.test(path) || (!drive && !machine && /^[a-z][a-z\d+.-]*:/i.test(path))) return
   const absolute = drive || path.startsWith("/")
 
   // Scope absolute files to their parent, including files outside the project.
-  const bytes = await api.file.read(
-    {
-      path: absolute ? getFilename(path) : path,
-      location: { directory: absolute ? getDirectory(path) : directory },
-    },
-    { signal },
-  )
+  const bytes = machine
+    ? await api.experimental.machine.file.read({ path }, { signal })
+    : await api.file.read(
+        {
+          path: absolute ? getFilename(path) : path,
+          location: { directory: absolute ? getDirectory(path) : directory },
+        },
+        { signal },
+      )
 
   return new Blob([new Uint8Array(bytes)], { type })
 }
